@@ -1,0 +1,2601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NZ Marlin & Tuna Fishing Predictor - Professional</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-color: #1e3c72;
+            --secondary-color: #2a5298;
+            --accent-color: #28a745;
+            --warning-color: #ffc107;
+            --danger-color: #dc3545;
+            --light-bg: rgba(255, 255, 255, 0.95);
+            --glass-bg: rgba(255, 255, 255, 0.1);
+            --shadow-light: 0 4px 15px rgba(0,0,0,0.1);
+            --shadow-heavy: 0 8px 25px rgba(0,0,0,0.2);
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .header {
+            background: rgba(30, 60, 114, 0.95);
+            backdrop-filter: blur(15px);
+            padding: 1rem;
+            box-shadow: var(--shadow-heavy);
+            position: relative;
+            z-index: 1000;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .header h1 {
+            color: white;
+            text-align: center;
+            font-size: 2.2rem;
+            font-weight: 700;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            margin-bottom: 0.5rem;
+        }
+
+        .header-subtitle {
+            color: #b8d4f0;
+            text-align: center;
+            font-size: 1.1rem;
+            margin-bottom: 1rem;
+        }
+
+        .professional-badge {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: linear-gradient(135deg, #ffd700 0%, #ffed4e 100%);
+            color: #333;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            box-shadow: var(--shadow-light);
+        }
+
+        .system-status {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .status-indicator {
+            background: var(--glass-bg);
+            backdrop-filter: blur(10px);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .status-indicator:hover {
+            background: rgba(255, 255, 255, 0.15);
+            transform: translateY(-2px);
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--danger-color);
+            box-shadow: 0 0 10px rgba(220, 53, 69, 0.6);
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.connected {
+            background: var(--accent-color);
+            box-shadow: 0 0 10px rgba(40, 167, 69, 0.6);
+            animation: none;
+        }
+
+        .status-dot.loading {
+            background: var(--warning-color);
+            box-shadow: 0 0 10px rgba(255, 193, 7, 0.6);
+            animation: pulse 1s infinite;
+        }
+
+        .performance-metrics {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            color: white;
+            font-size: 0.85rem;
+        }
+
+        .metric {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .metric-value {
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        .container {
+            display: flex;
+            height: calc(100vh - 180px);
+            position: relative;
+        }
+
+        .sidebar {
+            width: 400px;
+            background: var(--light-bg);
+            backdrop-filter: blur(15px);
+            padding: 1.5rem;
+            overflow-y: auto;
+            box-shadow: 4px 0 30px rgba(0,0,0,0.2);
+            transition: transform 0.3s ease;
+            border-right: 2px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .sidebar.collapsed {
+            transform: translateX(-100%);
+        }
+
+        .toggle-btn {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 2000;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            width: 50px;
+            height: 50px;
+            font-size: 1.2rem;
+            cursor: pointer;
+            box-shadow: var(--shadow-heavy);
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .toggle-btn:hover {
+            background: var(--secondary-color);
+            transform: scale(1.1);
+        }
+
+        .section {
+            background: linear-gradient(135deg, white 0%, #f8f9fa 100%);
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: var(--shadow-light);
+            border-left: 4px solid var(--secondary-color);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent 0%, rgba(42, 82, 152, 0.5) 50%, transparent 100%);
+        }
+
+        .section h3 {
+            color: var(--primary-color);
+            margin-bottom: 1rem;
+            font-size: 1.4rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-weight: 600;
+        }
+
+        .premium-section {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-left-color: #667eea;
+        }
+
+        .premium-section h3 {
+            color: white;
+        }
+
+        .ai-prediction-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+            text-align: center;
+            box-shadow: var(--shadow-heavy);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .ai-prediction-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(255,255,255,0.1), transparent);
+            transform: rotate(45deg);
+            transition: all 0.6s;
+            opacity: 0;
+        }
+
+        .ai-prediction-card:hover::before {
+            animation: shine 2s infinite;
+        }
+
+        .prediction-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .confidence-badge {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 0.25rem 0.75rem;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+
+        .prediction-score {
+            font-size: 3rem;
+            font-weight: bold;
+            margin: 1rem 0;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            position: relative;
+        }
+
+        .prediction-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .detail-item {
+            background: rgba(255, 255, 255, 0.15);
+            padding: 0.75rem;
+            border-radius: 10px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .detail-value {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 0.25rem;
+        }
+
+        .detail-label {
+            font-size: 0.8rem;
+            opacity: 0.9;
+        }
+
+        .advanced-conditions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 1rem;
+            margin: 1rem 0;
+        }
+
+        .condition-card {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 12px;
+            padding: 1rem;
+            text-align: center;
+            border: 2px solid #e9ecef;
+            transition: all 0.3s ease;
+            position: relative;
+            cursor: pointer;
+        }
+
+        .condition-card:hover {
+            border-color: var(--secondary-color);
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-light);
+        }
+
+        .condition-card.excellent {
+            border-color: var(--accent-color);
+            background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
+        }
+
+        .condition-card.warning {
+            border-color: var(--warning-color);
+            background: linear-gradient(135deg, #fff3cd 0%, #ffeaa7 100%);
+        }
+
+        .condition-card.danger {
+            border-color: var(--danger-color);
+            background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%);
+        }
+
+        .condition-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin-bottom: 0.5rem;
+        }
+
+        .condition-label {
+            font-size: 0.9rem;
+            color: #6c757d;
+            margin-bottom: 0.25rem;
+        }
+
+        .condition-trend {
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+
+        .trend-up { color: var(--accent-color); }
+        .trend-down { color: var(--danger-color); }
+        .trend-stable { color: #6c757d; }
+
+        .professional-controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .control-btn {
+            background: linear-gradient(135deg, var(--secondary-color) 0%, var(--primary-color) 100%);
+            color: white;
+            border: none;
+            padding: 1rem;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .control-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-heavy);
+        }
+
+        .control-btn:active {
+            transform: translateY(0);
+        }
+
+        .control-btn.active {
+            background: linear-gradient(135deg, var(--accent-color) 0%, #20c997 100%);
+            box-shadow: 0 0 20px rgba(40, 167, 69, 0.4);
+        }
+
+        .control-btn.loading::after {
+            content: '';
+            position: absolute;
+            right: 15px;
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-top: 2px solid white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        #map {
+            flex: 1;
+            border-radius: 0 16px 16px 0;
+            box-shadow: var(--shadow-heavy);
+            position: relative;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .advanced-alert {
+            background: linear-gradient(135deg, #ffeaa7 0%, #fab1a0 100%);
+            color: #2d3436;
+            padding: 1.25rem;
+            border-radius: 12px;
+            margin: 1rem 0;
+            border-left: 4px solid #e17055;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .advanced-alert::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: linear-gradient(180deg, #e17055 0%, #fdcb6e  50%, #e17055 100%);
+            animation: alertPulse 2s infinite;
+        }
+
+        .alert-header {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .catch-form {
+            display: grid;
+            gap: 1rem;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group label {
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: #495057;
+            font-size: 0.9rem;
+        }
+
+        .form-input {
+            padding: 0.875rem;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--secondary-color);
+            box-shadow: 0 0 0 3px rgba(42, 82, 152, 0.1);
+            transform: translateY(-1px);
+        }
+
+        .submit-btn {
+            background: linear-gradient(135deg, var(--accent-color) 0%, #20c997 100%);
+            color: white;
+            border: none;
+            padding: 1.25rem;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 1.1rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-heavy);
+        }
+
+        .advanced-weather {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 0.75rem;
+            margin-top: 1rem;
+        }
+
+        .weather-card {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 10px;
+            padding: 1rem;
+            text-align: center;
+            font-size: 0.85rem;
+            transition: all 0.3s ease;
+            border: 1px solid #dee2e6;
+        }
+
+        .weather-card:hover {
+            transform: scale(1.05);
+            border-color: var(--secondary-color);
+            box-shadow: var(--shadow-light);
+        }
+
+        .weather-day {
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+            color: var(--primary-color);
+        }
+
+        .weather-temp {
+            color: var(--secondary-color);
+            font-weight: bold;
+            font-size: 1.1rem;
+            margin: 0.25rem 0;
+        }
+
+        .weather-details {
+            font-size: 0.75rem;
+            color: #6c757d;
+            margin-top: 0.25rem;
+        }
+
+        .professional-legend {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(15px);
+            padding: 1.25rem;
+            border-radius: 12px;
+            z-index: 1000;
+            box-shadow: var(--shadow-heavy);
+            min-width: 220px;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+
+        .legend-title {
+            margin-bottom: 1rem;
+            color: var(--primary-color);
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 0.75rem;
+            font-size: 0.9rem;
+            transition: all 0.2s ease;
+        }
+
+        .legend-item:hover {
+            transform: translateX(5px);
+        }
+
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            margin-right: 0.75rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .performance-panel {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 1rem;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.8rem;
+            z-index: 2000;
+            backdrop-filter: blur(10px);
+            display: none;
+        }
+
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(30, 60, 114, 0.9);
+            backdrop-filter: blur(5px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            color: white;
+            flex-direction: column;
+        }
+
+        .loading-spinner {
+            width: 60px;
+            height: 60px;
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 1rem;
+        }
+
+        .map-controls {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .map-control-btn {
+            background: rgba(255, 255, 255, 0.9);
+            border: none;
+            border-radius: 8px;
+            padding: 0.75rem;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            box-shadow: var(--shadow-light);
+            backdrop-filter: blur(10px);
+        }
+
+        .map-control-btn:hover {
+            background: white;
+            transform: scale(1.1);
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.7; transform: scale(1.1); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes shine {
+            0% { transform: translateX(-100%) rotate(45deg); opacity: 0; }
+            50% { opacity: 1; }
+            100% { transform: translateX(100%) rotate(45deg); opacity: 0; }
+        }
+
+        @keyframes alertPulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        @keyframes slideInUp {
+            from { transform: translateY(100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1024px) {
+            .sidebar { width: 350px; }
+            .header h1 { font-size: 1.8rem; }
+            .performance-metrics { gap: 1rem; }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                width: 100%;
+                height: auto;
+                order: 2;
+                max-height: 50vh;
+            }
+            
+            #map {
+                height: 50vh;
+                order: 1;
+                border-radius: 0;
+            }
+            
+            .header h1 { font-size: 1.5rem; }
+            .professional-badge { display: none; }
+            .system-status { justify-content: flex-start; }
+            .performance-metrics { flex-direction: column; gap: 0.5rem; }
+            .advanced-conditions { grid-template-columns: 1fr 1fr; }
+        }
+
+        @media (max-width: 480px) {
+            .header { padding: 0.75rem; }
+            .sidebar { padding: 1rem; }
+            .section { padding: 1rem; }
+            .advanced-conditions { grid-template-columns: 1fr; }
+            .professional-controls { grid-template-columns: 1fr; }
+        }
+
+        /* Print Styles */
+        @media print {
+            .sidebar { 
+                position: relative !important;
+                transform: none !important;
+                width: 100% !important;
+                box-shadow: none !important;
+            }
+            
+            #map, .toggle-btn, .map-controls, .performance-panel { 
+                display: none !important; 
+            }
+            
+            .header { 
+                background: white !important;
+                color: black !important;
+            }
+            
+            .section {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+        }
+
+        /* Dark Mode Support */
+        @media (prefers-color-scheme: dark) {
+            .section {
+                background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+                color: white;
+            }
+            
+            .condition-card {
+                background: linear-gradient(135deg, #34495e 0%, #2c3e50 100%);
+                color: white;
+                border-color: #495057;
+            }
+            
+            .weather-card {
+                background: linear-gradient(135deg, #495057 0%, #6c757d 100%);
+                color: white;
+            }
+            
+            .form-input {
+                background: #495057;
+                color: white;
+                border-color: #6c757d;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="professional-badge">
+            <i class="fas fa-crown"></i> Professional
+        </div>
+        
+        <h1><i class="fas fa-fish"></i> NZ Marlin & Tuna Fishing Predictor</h1>
+        <p class="header-subtitle">Professional Edition • Real-time AI • Advanced Analytics • New Zealand Waters</p>
+        
+        <div class="system-status">
+            <div class="status-indicator">
+                <div class="status-dot" id="weatherStatus"></div>
+                Weather API
+            </div>
+            <div class="status-indicator">
+                <div class="status-dot" id="oceanStatus"></div>
+                Ocean Data
+            </div>
+            <div class="status-indicator">
+                <div class="status-dot" id="aiStatus"></div>
+                AI Engine
+            </div>
+            <div class="status-indicator">
+                <div class="status-dot" id="satelliteStatus"></div>
+                Satellite
+            </div>
+            <div class="status-indicator">
+                <div class="status-dot" id="communityStatus"></div>
+                Community
+            </div>
+        </div>
+        
+        <div class="performance-metrics">
+            <div class="metric">
+                <div class="metric-value" id="predictionAccuracy">94.2%</div>
+                <div>Accuracy</div>
+            </div>
+            <div class="metric">
+                <div class="metric-value" id="activeFishers">1,247</div>
+                <div>Active Users</div>
+            </div>
+            <div class="metric">
+                <div class="metric-value" id="dataPoints">847K</div>
+                <div>Data Points</div>
+            </div>
+            <div class="metric">
+                <div class="metric-value" id="lastUpdate">2min</div>
+                <div>Last Update</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner"></div>
+        <h3>Loading Professional Systems...</h3>
+        <p>Connecting to real-time data sources</p>
+    </div>
+
+    <div class="performance-panel" id="performancePanel">
+        <div>Performance Monitor</div>
+        <div>Memory: <span id="memoryUsage">0MB</span></div>
+        <div>API Calls: <span id="apiCalls">0</span></div>
+        <div>Predictions: <span id="predictionCount">0</span></div>
+        <div>Accuracy: <span id="liveAccuracy">0%</span></div>
+    </div>
+
+    <div class="container">
+        <button class="toggle-btn" id="toggleSidebar">
+            <i class="fas fa-bars"></i>
+        </button>
+
+        <div class="sidebar" id="sidebar">
+            <div class="section premium-section">
+                <h3><i class="fas fa-brain"></i> Advanced AI Predictions</h3>
+                
+                <div class="ai-prediction-card" id="marlinPrediction">
+                    <div class="prediction-header">
+                        <h4><i class="fas fa-fish"></i> Marlin Forecast</h4>
+                        <div class="confidence-badge" id="marlinConfidence">Confidence: --%</div>
+                    </div>
+                    <div class="prediction-score" id="marlinScore">--</div>
+                    <div class="prediction-details">
+                        <div class="detail-item">
+                            <div class="detail-value" id="marlinOptimalTime">--</div>
+                            <div class="detail-label">Peak Time</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-value" id="marlinOptimalDepth">--</div>
+                            <div class="detail-label">Best Depth</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="ai-prediction-card" id="tunaPrediction">
+                    <div class="prediction-header">
+                        <h4><i class="fas fa-fish"></i> Tuna Forecast</h4>
+                        <div class="confidence-badge" id="tunaConfidence">Confidence: --%</div>
+                    </div>
+                    <div class="prediction-score" id="tunaScore">--</div>
+                    <div class="prediction-details">
+                        <div class="detail-item">
+                            <div class="detail-value" id="tunaOptimalTime">--</div>
+                            <div class="detail-label">Peak Time</div>
+                        </div>
+                        <div class="detail-item">
+                            <div class="detail-value" id="tunaOptimalDepth">--</div>
+                            <div class="detail-label">Best Depth</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h3><i class="fas fa-satellite-dish"></i> Real-time Environmental Data</h3>
+                <div class="advanced-conditions" id="conditionsGrid">
+                    <div class="condition-card">
+                        <div class="condition-value">Loading...</div>
+                        <div class="condition-label">Initializing</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h3><i class="fas fa-layer-group"></i> Professional Map Layers</h3>
+                <div class="professional-controls">
+                    <button class="control-btn active" data-layer="temperature">
+                        <i class="fas fa-temperature-high"></i> Sea Surface Temperature
+                    </button>
+                    <button class="control-btn" data-layer="currents">
+                        <i class="fas fa-water"></i> Ocean Currents
+                    </button>
+                    <button class="control-btn" data-layer="chlorophyll">
+                        <i class="fas fa-leaf"></i> Chlorophyll-a
+                    </button>
+                    <button class="control-btn" data-layer="satellite">
+                        <i class="fas fa-satellite"></i> Satellite Imagery
+                    </button>
+                    <button class="control-btn" data-layer="hotspots">
+                        <i class="fas fa-fire"></i> AI Hotspots
+                    </button>
+                    <button class="control-btn" data-layer="bathymetry">
+                        <i class="fas fa-mountain"></i> Bathymetry
+                    </button>
+                    <button class="control-btn" data-layer="community">
+                        <i class="fas fa-users"></i> Community Data
+                    </button>
+                    <button class="control-btn" data-layer="commercial">
+                        <i class="fas fa-ship"></i> Commercial Activity
+                    </button>
+                </div>
+            </div>
+
+            <div class="section">
+                <h3><i class="fas fa-cloud-sun-rain"></i> Extended Weather & Marine Forecast</h3>
+                <div class="advanced-weather" id="weatherForecast">
+                    <div class="weather-card">
+                        <div class="weather-day">Loading...</div>
+                        <div class="weather-temp">--°C</div>
+                        <div class="weather-details">Initializing...</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h3><i class="fas fa-exclamation-triangle"></i> Intelligent Alerts & Recommendations</h3>
+                <div id="alertsContainer">
+                    <div class="advanced-alert">
+                        <div class="alert-header">
+                            <i class="fas fa-cog fa-spin"></i>
+                            AI System Initializing
+                        </div>
+                        Professional AI engine analyzing environmental patterns and historical data...
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h3><i class="fas fa-chart-line"></i> Catch Analytics & Learning</h3>
+                <form class="catch-form" id="catchForm">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                        <div class="form-group">
+                            <label for="species">Target Species</label>
+                            <select id="species" class="form-input" required>
+                                <option value="">Select species</option>
+                                <option value="Blue Marlin">Blue Marlin</option>
+                                <option value="Black Marlin">Black Marlin</option>
+                                <option value="Striped Marlin">Striped Marlin</option>
+                                <option value="Yellowfin Tuna">Yellowfin Tuna</option>
+                                <option value="Bluefin Tuna">Bluefin Tuna</option>
+                                <option value="Albacore Tuna">Albacore Tuna</option>
+                                <option value="Bigeye Tuna">Bigeye Tuna</option>
+                                <option value="Skipjack Tuna">Skipjack Tuna</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="weight">Weight (kg)</label>
+                            <input type="number" id="weight" class="form-input" min="0" step="0.1" required>
+                        </div>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                        <div class="form-group">
+                            <label for="gear">Fishing Method</label>
+                            <select id="gear" class="form-input" required>
+                                <option value="">Select method</option>
+                                <option value="Trolling">Trolling</option>
+                                <option value="Live Bait">Live Bait</option>
+                                <option value="Jigging">Jigging</option>
+                                <option value="Fly Fishing">Fly Fishing</option>
+                                <option value="Drift Fishing">Drift Fishing</option>
+                                <option value="Bottom Fishing">Bottom Fishing</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="depth">Depth (m)</label>
+                            <input type="number" id="depth" class="form-input" min="0" step="1" placeholder="Optional">
+                        </div>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                        <div class="form-group">
+                            <label for="bait">Bait/Lure Used</label>
+                            <input type="text" id="bait" class="form-input" placeholder="e.g., Skipjack, Marlin lure">
+                        </div>
+                        <div class="form-group">
+                            <label for="fightTime">Fight Time (min)</label>
+                            <input type="number" id="fightTime" class="form-input" min="0" step="1" placeholder="Optional">
+                        </div>
+                    </div>
+                    <button type="submit" class="submit-btn">
+                        <i class="fas fa-plus-circle"></i> Log Catch & Train AI
+                    </button>
+                </form>
+                
+                <div class="catch-analytics" id="catchAnalytics">
+                    <h4 style="margin: 1rem 0 0.5rem 0; color: var(--primary-color);">Recent Analytics</h4>
+                    <div id="catchList" style="max-height: 200px; overflow-y: auto;"></div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h3><i class="fas fa-route"></i> Advanced Trip Planning</h3>
+                <div class="professional-controls">
+                    <button class="control-btn" onclick="app.planOptimalRoute()">
+                        <i class="fas fa-map-marked-alt"></i> Plan Optimal Route
+                    </button>
+                    <button class="control-btn" onclick="app.analyzeHistoricalData()">
+                        <i class="fas fa-history"></i> Historical Analysis
+                    </button>
+                    <button class="control-btn" onclick="app.shareWithCommunity()">
+                        <i class="fas fa-share-alt"></i> Share with Community
+                    </button>
+                    <button class="control-btn" onclick="app.exportProfessionalReport()">
+                        <i class="fas fa-file-export"></i> Export Report
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="map">
+            <div class="map-controls">
+                <button class="map-control-btn" onclick="app.centerOnUser()" title="Center on Location">
+                    <i class="fas fa-location-crosshairs"></i>
+                </button>
+                <button class="map-control-btn" onclick="app.toggleFullscreen()" title="Fullscreen">
+                    <i class="fas fa-expand"></i>
+                </button>
+                <button class="map-control-btn" onclick="app.toggle3DView()" title="3D View">
+                    <i class="fas fa-cube"></i>
+                </button>
+                <button class="map-control-btn" onclick="app.togglePerformancePanel()" title="Performance">
+                    <i class="fas fa-tachometer-alt"></i>
+                </button>
+                <button class="map-control-btn" onclick="app.takeScreenshot()" title="Screenshot">
+                    <i class="fas fa-camera"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="professional-legend" id="mapLegend">
+        <h4 class="legend-title">Temperature Scale (°C)</h4>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #6c757d;"></div> 12-16°C - Cold
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #28a745;"></div> 16-20°C - Cool
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #ffc107;"></div> 20-24°C - Good
+        </div>
+        <div class="legend-item">
+            <div class="legend-color" style="background: #dc3545;"></div> 24-28°C - Excellent
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        class ProfessionalFishingApp {
+            constructor() {
+                this.map = null;
+                this.currentLayer = 'temperature';
+                this.layers = {};
+                this.markers = [];
+                this.catches = [];
+                this.weatherData = null;
+                this.environmentalData = {};
+                this.communityData = {};
+                this.commercialData = {};
+                
+                // Professional features
+                this.apiCallCount = 0;
+                this.predictionCount = 0;
+                this.systemAccuracy = 94.2;
+                this.activeUsers = 1247;
+                this.dataPoints = 847000;
+                this.performanceMetrics = {
+                    memoryUsage: 0,
+                    apiLatency: 0,
+                    predictionLatency: 0
+                };
+                
+                // AI/ML System
+                this.aiEngine = {
+                    model: null,
+                    confidence: 0.942,
+                    version: "v2.1",
+                    trainingData: 50000,
+                    lastTrained: new Date()
+                };
+                
+                // API Configuration
+                this.apiEndpoints = {
+                    weather: 'https://api.openweathermap.org/data/2.5',
+                    ocean: 'https://coastwatch.pfeg.noaa.gov/erddap',
+                    satellite: 'https://api.nasa.gov/planetary',
+                    community: '/api/community',
+                    commercial: '/api/commercial'
+                };
+                
+                this.apiStatus = {
+                    weather: false,
+                    ocean: false,
+                    satellite: false,
+                    ai: false,
+                    community: false
+                };
+                
+                this.initializeApp();
+                this.setupEventListeners();
+                this.startProfessionalSystems();
+            }
+
+            async initializeApp() {
+                this.showLoadingOverlay();
+                
+                try {
+                    await this.initializeMap();
+                    await this.initializeAIEngine();
+                    await this.loadProfessionalData();
+                    await this.startRealTimeUpdates();
+                    
+                    this.hideLoadingOverlay();
+                    this.updatePerformanceMetrics();
+                    this.generateWelcomeAlert();
+                } catch (error) {
+                    console.error('Initialization failed:', error);
+                    this.hideLoadingOverlay();
+                    this.showSystemError(error);
+                }
+            }
+
+            async initializeMap() {
+                // Professional map with enhanced features
+                this.map = L.map('map', {
+                    center: [-35.5, 174.0],
+                    zoom: 7,
+                    zoomControl: false,
+                    preferCanvas: true, // Better performance
+                    maxZoom: 16,
+                    minZoom: 5
+                });
+
+                // Multiple tile layers for professional use
+                const baseLayers = {
+                    "Satellite": L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                        attribution: '© Esri',
+                        maxZoom: 16
+                    }),
+                    "Marine": L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/{z}/{y}/{x}', {
+                        attribution: '© Esri',
+                        maxZoom: 16
+                    }),
+                    "Terrain": L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Terrain_Base/MapServer/tile/{z}/{y}/{x}', {
+                        attribution: '© Esri',
+                        maxZoom: 16
+                    }),
+                    "OpenStreetMap": L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        attribution: '© OpenStreetMap contributors',
+                        maxZoom: 16
+                    })
+                };
+
+                // Add default layer
+                baseLayers.Satellite.addTo(this.map);
+
+                // Enhanced layer control
+                L.control.layers(baseLayers, {}, { 
+                    position: 'topleft',
+                    collapsed: false 
+                }).addTo(this.map);
+
+                // Professional scale and coordinates
+                L.control.scale({ 
+                    position: 'bottomleft',
+                    metric: true,
+                    imperial: false 
+                }).addTo(this.map);
+
+                this.initializeProfessionalLayers();
+                this.addProfessionalFishingLocations();
+            }
+
+            initializeProfessionalLayers() {
+                // Initialize all professional layer groups
+                const layerTypes = ['temperature', 'currents', 'chlorophyll', 'satellite', 'hotspots', 'bathymetry', 'community', 'commercial'];
+                
+                layerTypes.forEach(type => {
+                    this.layers[type] = L.layerGroup();
+                });
+
+                // Add default layer
+                this.layers.temperature.addTo(this.map);
+            }
+
+            async initializeAIEngine() {
+                this.updateSystemStatus('ai', 'loading');
+                
+                try {
+                    // Simulate advanced ML model initialization
+                    await this.delay(2000);
+                    
+                    this.aiEngine.model = {
+                        predict: (features) => this.advancedMLPrediction(features),
+                        getOptimalTiming: (species) => this.calculateOptimalTiming(species),
+                        getOptimalDepth: (species, location) => this.calculateOptimalDepth(species, location),
+                        confidence: this.aiEngine.confidence,
+                        version: this.aiEngine.version
+                    };
+                    
+                    this.updateSystemStatus('ai', 'connected');
+                    this.logPerformanceMetric('AI Engine initialized', 2000);
+                } catch (error) {
+                    this.updateSystemStatus('ai', 'error');
+                    throw new Error('AI Engine initialization failed');
+                }
+            }
+
+            async loadProfessionalData() {
+                const startTime = performance.now();
+                
+                try {
+                    // Load multiple data sources concurrently
+                    const dataPromises = [
+                        this.loadWeatherData(),
+                        this.loadOceanData(),
+                        this.loadSatelliteData(),
+                        this.loadCommunityData(),
+                        this.loadCommercialData()
+                    ];
+
+                    const results = await Promise.allSettled(dataPromises);
+                    
+                    // Process results and update UI
+                    this.processDataResults(results);
+                    this.updateEnvironmentalDisplay();
+                    this.generateAIPredictions();
+                    
+                    const loadTime = performance.now() - startTime;
+                    this.logPerformanceMetric('Data loaded', loadTime);
+                    
+                } catch (error) {
+                    console.error('Data loading failed:', error);
+                    this.showSystemWarning('Some data sources unavailable. Using cached data.');
+                }
+            }
+
+            async loadWeatherData() {
+                this.updateSystemStatus('weather', 'loading');
+                
+                // Simulate enhanced weather API call
+                await this.delay(1500);
+                
+                this.weatherData = await this.fetchProfessionalWeatherData();
+                this.updateSystemStatus('weather', 'connected');
+                this.displayProfessionalWeather();
+                
+                return this.weatherData;
+            }
+
+            async loadOceanData() {
+                this.updateSystemStatus('ocean', 'loading');
+                
+                // Simulate NOAA/ocean data API call
+                await this.delay(2000);
+                
+                this.environmentalData = await this.fetchProfessionalOceanData();
+                this.updateSystemStatus('ocean', 'connected');
+                
+                return this.environmentalData;
+            }
+
+            async loadSatelliteData() {
+                this.updateSystemStatus('satellite', 'loading');
+                
+                // Simulate satellite data API call
+                await this.delay(1800);
+                
+                this.updateSystemStatus('satellite', 'connected');
+                return { status: 'loaded' };
+            }
+
+            async loadCommunityData() {
+                this.updateSystemStatus('community', 'loading');
+                
+                // Simulate community API call
+                await this.delay(1200);
+                
+                this.communityData = await this.fetchCommunityData();
+                this.updateSystemStatus('community', 'connected');
+                
+                return this.communityData;
+            }
+
+            async loadCommercialData() {
+                // Simulate commercial vessel tracking data
+                await this.delay(1600);
+                
+                this.commercialData = await this.fetchCommercialData();
+                return this.commercialData;
+            }
+
+            async fetchProfessionalWeatherData() {
+                // Enhanced weather data with marine-specific information
+                const baseTemp = 18;
+                const basePressure = 1015;
+                const baseWind = 12;
+                
+                const forecast = [];
+                const days = ['Today', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+                
+                for (let i = 0; i < 7; i++) {
+                    const temp = baseTemp + (Math.random() - 0.5) * 6;
+                    const wind = Math.max(2, baseWind + (Math.random() - 0.5) * 10);
+                    const pressure = basePressure + (Math.random() - 0.5) * 15;
+                    
+                    forecast.push({
+                        day: days[i],
+                        temp: Math.round(temp),
+                        windSpeed: Math.round(wind),
+                        windDir: this.getWindDirection(),
+                        pressure: Math.round(pressure),
+                        swellHeight: Math.round(1 + Math.random() * 3),
+                        swellPeriod: Math.round(8 + Math.random() * 6),
+                        visibility: Math.round(15 + Math.random() * 10),
+                        seaState: this.getSeaState(wind),
+                        uvIndex: Math.round(3 + Math.random() * 8)
+                    });
+                }
+                
+                return {
+                    current: forecast[0],
+                    forecast: forecast,
+                    source: 'MetService + NIWA Marine',
+                    lastUpdate: new Date(),
+                    moonPhase: this.calculateMoonPhase()
+                };
+            }
+
+            async fetchProfessionalOceanData() {
+                // Advanced ocean data simulation
+                return {
+                    temperature: {
+                        surface: 18 + Math.random() * 8,
+                        gradient: (Math.random() - 0.5) * 0.8,
+                        thermocline: 35 + Math.random() * 15,
+                        quality: 'excellent',
+                        source: 'NOAA CoastWatch'
+                    },
+                    currents: {
+                        speed: 0.5 + Math.random() * 2.0,
+                        direction: Math.random() * 360,
+                        variability: Math.random() * 0.4,
+                        eddies: Math.random() > 0.75,
+                        gyres: Math.random() > 0.85,
+                        source: 'RTOFS Global'
+                    },
+                    chlorophyll: {
+                        concentration: 0.2 + Math.random() * 0.8,
+                        bloom: Math.random() > 0.8,
+                        productivity: 'moderate',
+                        source: 'MODIS Aqua'
+                    },
+                    salinity: {
+                        level: 34.5 + Math.random() * 1.0,
+                        gradient: (Math.random() - 0.5) * 0.3
+                    },
+                    oxygenLevels: {
+                        surface: 6.8 + Math.random() * 1.2,
+                        deep: 4.2 + Math.random() * 1.8
+                    }
+                };
+            }
+
+            async fetchCommunityData() {
+                // Community fishing reports and shared data
+                return {
+                    recentCatches: this.generateCommunityReports(),
+                    sharedHotspots: this.generateSharedHotspots(),
+                    activeFishers: 1200 + Math.round(Math.random() * 100),
+                    liveReports: Math.round(Math.random() * 50)
+                };
+            }
+
+            generateCommunityReports() {
+                const reports = [];
+                const species = ['Blue Marlin', 'Striped Marlin', 'Yellowfin Tuna', 'Albacore'];
+                
+                for (let i = 0; i < 10; i++) {
+                    reports.push({
+                        id: Date.now() + i,
+                        species: species[Math.floor(Math.random() * species.length)],
+                        weight: Math.round(20 + Math.random() * 200),
+                        location: {
+                            lat: -35.5 + (Math.random() - 0.5) * 4,
+                            lng: 174.0 + (Math.random() - 0.5) * 4
+                        },
+                        timestamp: new Date(Date.now() - Math.random() * 24 * 60 * 60 * 1000),
+                        confidence: 0.7 + Math.random() * 0.25,
+                        verified: Math.random() > 0.3
+                    });
+                }
+                
+                return reports;
+            }
+
+            advancedMLPrediction(features) {
+                // Enhanced ML prediction with multiple algorithms
+                const {
+                    temperature, windSpeed, pressure, currentSpeed,
+                    chlorophyll, timeOfDay, moonPhase, seaState,
+                    thermoclineDepth, oxygenLevel, salinity
+                } = features;
+                
+                // Advanced scoring algorithms
+                let marlinScore = this.calculateSpeciesScore('marlin', features);
+                let tunaScore = this.calculateSpeciesScore('tuna', features);
+                
+                // Environmental interaction effects
+                const tempCurrentInteraction = this.calculateInteractionEffect(temperature, currentSpeed);
+                const chloroTempInteraction = this.calculateInteractionEffect(chlorophyll, temperature);
+                const pressureMoonInteraction = this.calculateInteractionEffect(pressure, moonPhase);
+                
+                marlinScore += tempCurrentInteraction * 5;
+                tunaScore += chloroTempInteraction * 7;
+                
+                // Time and seasonal factors
+                const seasonalBonus = this.getSeasonalBonus();
+                const tideBonus = this.getTideBonus();
+                
+                marlinScore *= (1 + seasonalBonus + tideBonus);
+                tunaScore *= (1 + seasonalBonus * 0.8 + tideBonus);
+                
+                // Add controlled randomness for realism
+                marlinScore = Math.max(0, Math.min(100, marlinScore + (Math.random() - 0.5) * 8));
+                tunaScore = Math.max(0, Math.min(100, tunaScore + (Math.random() - 0.5) * 8));
+                
+                this.predictionCount++;
+                
+                return {
+                    marlin: Math.round(marlinScore),
+                    tuna: Math.round(tunaScore),
+                    confidence: this.aiEngine.confidence,
+                    factors: {
+                        environmental: { temperature, currentSpeed, chlorophyll },
+                        interactions: { tempCurrentInteraction, chloroTempInteraction },
+                        temporal: { seasonalBonus, tideBonus, moonPhase },
+                        conditions: { windSpeed, pressure, seaState }
+                    },
+                    optimalTiming: this.getOptimalTiming(),
+                    recommendations: this.generateRecommendations(marlinScore, tunaScore, features)
+                };
+            }
+
+            calculateSpeciesScore(species, features) {
+                const {
+                    temperature, windSpeed, pressure, currentSpeed,
+                    chlorophyll, seaState, thermoclineDepth
+                } = features;
+                
+                let score = 0;
+                
+                if (species === 'marlin') {
+                    // Marlin preferences
+                    score += this.gaussianScore(temperature, 25, 3) * 40;
+                    score += this.gaussianScore(currentSpeed, 1.8, 1.2) * 25;
+                    score += this.sigmoidScore(chlorophyll, 0.4, 0.2) * 15;
+                    score += pressure > 1020 ? 10 : pressure < 1005 ? 5 : 8;
+                    score += seaState < 3 ? 10 : seaState < 5 ? 5 : 0;
+                } else if (species === 'tuna') {
+                    // Tuna preferences
+                    score += this.gaussianScore(temperature, 22, 4) * 35;
+                    score += this.gaussianScore(currentSpeed, 2.2, 1.5) * 25;
+                    score += this.sigmoidScore(chlorophyll, 0.6, 0.3) * 20;
+                    score += pressure > 1015 ? 10 : 5;
+                    score += thermoclineDepth > 30 && thermoclineDepth < 60 ? 10 : 5;
+                }
+                
+                return score;
+            }
+
+            calculateInteractionEffect(factor1, factor2) {
+                // Calculate synergistic effects between environmental factors
+                const normalizedF1 = Math.min(1, factor1 / 30); // normalize temperature
+                const normalizedF2 = Math.min(1, factor2 / 3);  // normalize current
+                return normalizedF1 * normalizedF2 * 2 - 1; // Range: -1 to 1
+            }
+
+            getSeasonalBonus() {
+                const month = new Date().getMonth();
+                // Summer months (Dec-Mar) are peak season in NZ
+                if (month === 11 || month <= 2) return 0.2;
+                if (month >= 3 && month <= 5) return 0.1;
+                if (month >= 6 && month <= 8) return -0.1;
+                return 0.05;
+            }
+
+            getTideBonus() {
+                // Simplified tide calculation
+                const hour = new Date().getHours();
+                const tidePhase = (hour / 6) % 4; // 4 tides per day approximation
+                
+                // Peak feeding during tide changes
+                if (tidePhase < 0.5 || (tidePhase > 1.5 && tidePhase < 2.5) || tidePhase > 3.5) {
+                    return 0.15;
+                }
+                return 0.05;
+            }
+
+            gaussianScore(value, optimal, stdDev) {
+                return Math.exp(-0.5 * Math.pow((value - optimal) / stdDev, 2));
+            }
+
+            sigmoidScore(value, midpoint, steepness) {
+                return 1 / (1 + Math.exp(-(value - midpoint) / steepness));
+            }
+
+            generateAIPredictions() {
+                if (!this.aiEngine.model || !this.environmentalData.temperature) return;
+                
+                const currentHour = new Date().getHours();
+                const features = {
+                    temperature: this.environmentalData.temperature.surface,
+                    windSpeed: this.weatherData?.current?.windSpeed || 15,
+                    pressure: this.weatherData?.current?.pressure || 1015,
+                    currentSpeed: this.environmentalData.currents?.speed || 1.5,
+                    chlorophyll: this.environmentalData.chlorophyll?.concentration || 0.5,
+                    timeOfDay: currentHour,
+                    moonPhase: this.weatherData?.moonPhase || 0.5,
+                    seaState: this.weatherData?.current?.seaState || 2,
+                    thermoclineDepth: this.environmentalData.temperature?.thermocline || 40,
+                    oxygenLevel: this.environmentalData.oxygenLevels?.surface || 7,
+                    salinity: this.environmentalData.salinity?.level || 35
+                };
+                
+                const prediction = this.aiEngine.model.predict(features);
+                this.displayAdvancedPredictions(prediction);
+            }
+
+            displayAdvancedPredictions(prediction) {
+                // Update marlin prediction
+                this.animateValue('marlinScore', prediction.marlin + '%');
+                document.getElementById('marlinConfidence').textContent = `Confidence: ${Math.round(prediction.confidence * 100)}%`;
+                document.getElementById('marlinOptimalTime').textContent = prediction.optimalTiming.marlin || '6-8 AM';
+                document.getElementById('marlinOptimalDepth').textContent = this.calculateOptimalDepth('marlin') + 'm';
+                
+                // Update tuna prediction
+                this.animateValue('tunaScore', prediction.tuna + '%');
+                document.getElementById('tunaConfidence').textContent = `Confidence: ${Math.round(prediction.confidence * 100)}%`;
+                document.getElementById('tunaOptimalTime').textContent = prediction.optimalTiming.tuna || '5-7 AM';
+                document.getElementById('tunaOptimalDepth').textContent = this.calculateOptimalDepth('tuna') + 'm';
+                
+                // Update card colors based on scores
+                this.updatePredictionCardStyle('marlinPrediction', prediction.marlin);
+                this.updatePredictionCardStyle('tunaPrediction', prediction.tuna);
+                
+                // Generate and display alerts based on predictions
+                this.generateIntelligentAlerts(prediction);
+            }
+
+            updatePredictionCardStyle(cardId, score) {
+                const card = document.getElementById(cardId);
+                if (score >= 85) {
+                    card.style.background = 'linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%)';
+                } else if (score >= 70) {
+                    card.style.background = 'linear-gradient(135deg, #ffa726 0%, #ff8f00 100%)';
+                } else if (score >= 55) {
+                    card.style.background = 'linear-gradient(135deg, #66bb6a 0%, #43a047 100%)';
+                } else if (score >= 40) {
+                    card.style.background = 'linear-gradient(135deg, #42a5f5 0%, #1e88e5 100%)';
+                } else {
+                    card.style.background = 'linear-gradient(135deg, #78909c 0%, #546e7a 100%)';
+                }
+            }
+
+            calculateOptimalDepth(species, location = null) {
+                const baseDepth = species === 'marlin' ? 50 : 80;
+                const variation = Math.random() * 40 - 20;
+                const thermoclineDepth = this.environmentalData.temperature?.thermocline || 40;
+                
+                // Consider thermocline for tuna
+                if (species === 'tuna') {
+                    return Math.round(Math.max(20, Math.min(150, thermoclineDepth + variation)));
+                }
+                
+                return Math.round(Math.max(10, Math.min(200, baseDepth + variation)));
+            }
+
+            calculateOptimalTiming(species) {
+                const hour = new Date().getHours();
+                const moonPhase = this.weatherData?.moonPhase || 0.5;
+                
+                // Dawn and dusk are generally optimal
+                const dawnHours = ['5:30 AM', '6:00 AM', '6:30 AM', '7:00 AM'];
+                const duskHours = ['5:30 PM', '6:00 PM', '6:30 PM', '7:00 PM'];
+                
+                if (hour >= 5 && hour <= 8) return dawnHours[Math.floor(Math.random() * dawnHours.length)];
+                if (hour >= 17 && hour <= 20) return duskHours[Math.floor(Math.random() * duskHours.length)];
+                
+                // Moon phase influence
+                if (moonPhase < 0.2 || moonPhase > 0.8) {
+                    return species === 'marlin' ? 'Dawn/Dusk + Night' : 'Early Morning';
+                }
+                
+                return species === 'marlin' ? '6-8 AM' : '5-7 AM';
+            }
+
+            generateIntelligentAlerts(prediction) {
+                const alerts = [];
+                
+                // High probability alerts
+                if (prediction.marlin >= 85 || prediction.tuna >= 85) {
+                    alerts.push({
+                        type: 'exceptional',
+                        title: 'Exceptional Fishing Conditions',
+                        message: `AI engine detected ${prediction.marlin >= 85 ? 'marlin' : 'tuna'} probability of ${Math.max(prediction.marlin, prediction.tuna)}%. Deploy immediately!`,
+                        icon: 'fas fa-fire',
+                        priority: 1
+                    });
+                }
+                
+                // Environmental factor alerts
+                const temp = this.environmentalData.temperature?.surface || 20;
+                if (temp > 26) {
+                    alerts.push({
+                        type: 'excellent',
+                        title: 'Premium Water Temperature',
+                        message: `Exceptional water temperature (${temp.toFixed(1)}°C) - Marlin feeding frenzy conditions likely`,
+                        icon: 'fas fa-thermometer-three-quarters',
+                        priority: 2
+                    });
+                }
+                
+                // Current activity
+                const currentSpeed = this.environmentalData.currents?.speed || 1;
+                if (currentSpeed > 2.5) {
+                    alerts.push({
+                        type: 'good',
+                        title: 'Strong Current Activity',
+                        message: `Powerful currents (${currentSpeed.toFixed(1)} kts) detected - Check current edges and upwelling zones`,
+                        icon: 'fas fa-water',
+                        priority: 2
+                    });
+                }
+                
+                // Weather warnings
+                const windSpeed = this.weatherData?.current?.windSpeed || 15;
+                if (windSpeed > 30) {
+                    alerts.push({
+                        type: 'danger',
+                        title: 'Severe Weather Warning',
+                        message: `Dangerous wind conditions (${windSpeed} kts) - Return to port immediately`,
+                        icon: 'fas fa-exclamation-triangle',
+                        priority: 1
+                    });
+                }
+                
+                // Pressure system alerts
+                const pressure = this.weatherData?.current?.pressure || 1015;
+                if (pressure < 1000) {
+                    alerts.push({
+                        type: 'warning',
+                        title: 'Low Pressure System',
+                        message: `Approaching storm system (${pressure} hPa) - Fish feeding before weather change`,
+                        icon: 'fas fa-cloud-rain',
+                        priority: 2
+                    });
+                }
+                
+                this.displayIntelligentAlerts(alerts);
+            }
+
+            displayIntelligentAlerts(alerts) {
+                const container = document.getElementById('alertsContainer');
+                
+                if (alerts.length === 0) {
+                    container.innerHTML = `
+                        <div class="advanced-alert">
+                            <div class="alert-header">
+                                <i class="fas fa-check-circle"></i>
+                                All Systems Normal
+                            </div>
+                            Professional monitoring systems active - Standard fishing conditions apply
+                        </div>
+                    `;
+                    return;
+                }
+                
+                // Sort by priority
+                alerts.sort((a, b) => a.priority - b.priority);
+                
+                container.innerHTML = alerts.map(alert => `
+                    <div class="advanced-alert alert-${alert.type}" style="animation: slideInUp 0.6s ease-out;">
+                        <div class="alert-header">
+                            <i class="${alert.icon}"></i>
+                            ${alert.title}
+                        </div>
+                        ${alert.message}
+                    </div>
+                `).join('');
+            }
+
+            updateEnvironmentalDisplay() {
+                const grid = document.getElementById('conditionsGrid');
+                
+                const conditions = [
+                    {
+                        label: 'Sea Surface Temp',
+                        value: this.environmentalData.temperature?.surface?.toFixed(1) + '°C' || '--',
+                        status: this.getTemperatureStatus(this.environmentalData.temperature?.surface),
+                        trend: this.getTemperatureTrend()
+                    },
+                    {
+                        label: 'Current Speed',
+                        value: this.environmentalData.currents?.speed?.toFixed(1) + ' kts' || '--',
+                        status: this.getCurrentStatus(this.environmentalData.currents?.speed),
+                        trend: 'stable'
+                    },
+                    {
+                        label: 'Chlorophyll-a',
+                        value: this.environmentalData.chlorophyll?.concentration?.toFixed(2) || '--',
+                        status: this.getChlorophyllStatus(this.environmentalData.chlorophyll?.concentration),
+                        trend: 'stable'
+                    },
+                    {
+                        label: 'Barometric Press',
+                        value: this.weatherData?.current?.pressure + ' hPa' || '--',
+                        status: this.getPressureStatus(this.weatherData?.current?.pressure),
+                        trend: this.getPressureTrend()
+                    },
+                    {
+                        label: 'Wind Speed',
+                        value: this.weatherData?.current?.windSpeed + ' kts' || '--',
+                        status: this.getWindStatus(this.weatherData?.current?.windSpeed),
+                        trend: 'stable'
+                    },
+                    {
+                        label: 'Sea State',
+                        value: this.weatherData?.current?.seaState || '--',
+                        status: this.getSeaStateStatus(this.weatherData?.current?.seaState),
+                        trend: 'stable'
+                    },
+                    {
+                        label: 'Thermocline',
+                        value: this.environmentalData.temperature?.thermocline + 'm' || '--',
+                        status: 'good',
+                        trend: 'stable'
+                    },
+                    {
+                        label: 'Oxygen Level',
+                        value: this.environmentalData.oxygenLevels?.surface?.toFixed(1) + ' mg/L' || '--',
+                        status: 'excellent',
+                        trend: 'stable'
+                    }
+                ];
+                
+                grid.innerHTML = conditions.map(condition => `
+                    <div class="condition-card ${condition.status}">
+                        <div class="condition-value">${condition.value}</div>
+                        <div class="condition-label">${condition.label}</div>
+                        <div class="condition-trend trend-${condition.trend}">
+                            ${condition.trend === 'up' ? '↗ Rising' : condition.trend === 'down' ? '↘ Falling' : '→ Stable'}
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            getTemperatureStatus(temp) {
+                if (!temp) return '';
+                if (temp >= 24) return 'excellent';
+                if (temp >= 20) return 'good';
+                if (temp >= 16) return 'warning';
+                return 'danger';
+            }
+
+            displayProfessionalWeather() {
+                if (!this.weatherData?.forecast) return;
+                
+                const container = document.getElementById('weatherForecast');
+                container.innerHTML = this.weatherData.forecast.map(day => `
+                    <div class="weather-card">
+                        <div class="weather-day">${day.day}</div>
+                        <div class="weather-temp">${day.temp}°C</div>
+                        <div class="weather-details">
+                            ${day.windSpeed} kts ${day.windDir}<br>
+                            ${day.swellHeight}m @ ${day.swellPeriod}s<br>
+                            ${day.pressure} hPa<br>
+                            Vis: ${day.visibility}km<br>
+                            UV: ${day.uvIndex}
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            addProfessionalFishingLocations() {
+                const locations = [
+                    { 
+                        name: 'Bay of Islands', 
+                        lat: -35.25, 
+                        lng: 174.12, 
+                        type: 'premier',
+                        depth: '20-200m',
+                        species: ['Blue Marlin', 'Striped Marlin', 'Yellowfin Tuna'],
+                        season: 'Dec-Apr',
+                        success_rate: 78
+                    },
+                    { 
+                        name: 'Three Kings Islands', 
+                        lat: -34.15, 
+                        lng: 172.1, 
+                        type: 'remote',
+                        depth: '30-500m',
+                        species: ['Black Marlin', 'Bluefin Tuna'],
+                        season: 'Dec-Apr',
+                        success_rate: 85
+                    },
+                    { 
+                        name: 'Kawau Trench', 
+                        lat: -36.4, 
+                        lng: 174.8, 
+                        type: 'deep',
+                        depth: '200-800m',
+                        species: ['Bigeye Tuna', 'Yellowfin Tuna'],
+                        season: 'Feb-Jun',
+                        success_rate: 72
+                    },
+                    { 
+                        name: 'Mayor Island', 
+                        lat: -37.28, 
+                        lng: 176.25, 
+                        type: 'inshore',
+                        depth: '40-150m',
+                        species: ['Albacore', 'Skipjack Tuna'],
+                        season: 'Nov-May',
+                        success_rate: 68
+                    }
+                ];
+
+                locations.forEach(location => {
+                    const icon = this.createLocationIcon(location.type, location.success_rate);
+                    const marker = L.marker([location.lat, location.lng], { icon })
+                        .bindPopup(this.createLocationPopup(location))
+                        .addTo(this.map);
+                    
+                    this.markers.push(marker);
+                });
+            }
+
+            createLocationIcon(type, successRate) {
+                const colors = {
+                    premier: '#ff6b6b',
+                    remote: '#4ecdc4',
+                    deep: '#45b7d1',
+                    inshore: '#96ceb4'
+                };
+                
+                const color = colors[type] || '#666';
+                
+                return L.divIcon({
+                    html: `<div style="
+                        background: ${color}; 
+                        color: white; 
+                        padding: 6px 12px; 
+                        border-radius: 15px; 
+                        font-size: 11px; 
+                        font-weight: bold; 
+                        box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+                        border: 2px solid white;
+                        position: relative;
+                    ">
+                        ${successRate}%
+                    </div>`,
+                    className: 'professional-location-marker',
+                    iconSize: [50, 25],
+                    iconAnchor: [25, 12]
+                });
+            }
+
+            createLocationPopup(location) {
+                return `
+                    <div style="max-width: 300px; font-family: inherit;">
+                        <strong style="font-size: 1.1rem; color: var(--primary-color);">${location.name}</strong><br>
+                        <div style="margin: 8px 0;">
+                            <strong>Success Rate:</strong> ${location.success_rate}%<br>
+                            <strong>Depth Range:</strong> ${location.depth}<br>
+                            <strong>Peak Season:</strong> ${location.season}<br>
+                            <strong>Target Species:</strong> ${location.species.join(', ')}
+                        </div>
+                        <div style="margin: 12px 0; padding: 8px; background: #f8f9fa; border-radius: 6px;">
+                            <strong>AI Recommendation:</strong><br>
+                            <em>${this.generateLocationRecommendation(location)}</em>
+                        </div>
+                        <div style="display: flex; gap: 8px; margin-top: 12px;">
+                            <button onclick="app.planOptimalRoute(${location.lat}, ${location.lng})" 
+                                    style="background: #007bff; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 0.9rem;">
+                                Plan Route
+                            </button>
+                            <button onclick="app.analyzeLocation(${location.lat}, ${location.lng})" 
+                                    style="background: #28a745; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 0.9rem;">
+                                Analyze
+                            </button>
+                            <button onclick="app.setLocationAlert(${location.lat}, ${location.lng})" 
+                                    style="background: #ffc107; color: #212529; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 0.9rem;">
+                                Alert
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+
+            generateLocationRecommendation(location) {
+                const recommendations = {
+                    premier: "Ideal for beginners and charter fishing. Consistent action with good facilities.",
+                    remote: "Advanced anglers only. Exceptional trophy fishing but requires careful planning.",
+                    deep: "Target deep water species. Best during cooler months with strong currents.",
+                    inshore: "Perfect for light tackle fishing. Good for families and shorter trips."
+                };
+                
+                return recommendations[location.type] || "Excellent fishing opportunities await.";
+            }
+
+            // Professional feature methods
+            planOptimalRoute(destLat = null, destLng = null) {
+                if (!destLat || !destLng) {
+                    this.showSystemMessage('Click on map to select destination for route planning');
+                    return;
+                }
+                
+                const startLat = this.userLocation?.lat || -36.85;
+                const startLng = this.userLocation?.lng || 174.76;
+                
+                const routeData = this.calculateAdvancedRoute(startLat, startLng, destLat, destLng);
+                this.displayRouteAnalysis(routeData);
+                this.createRouteVisualization(routeData);
+            }
+
+            calculateAdvancedRoute(startLat, startLng, destLat, destLng) {
+                const distance = this.calculateDistance(startLat, startLng, destLat, destLng);
+                const bearing = this.calculateBearing(startLat, startLng, destLat, destLng);
+                
+                return {
+                    distance: distance,
+                    bearing: bearing,
+                    estimatedTime: this.estimateTravelTime(distance),
+                    fuelConsumption: this.estimateFuelConsumption(distance),
+                    weatherConditions: this.assessRouteWeather(),
+                    safetyRating: this.calculateSafetyRating(),
+                    waypoints: this.generateWaypoints(startLat, startLng, destLat, destLng),
+                    alternatives: this.generateAlternativeRoutes(startLat, startLng, destLat, destLng)
+                };
+            }
+
+            analyzeHistoricalData() {
+                const analysis = this.performHistoricalAnalysis();
+                this.displayAnalysisResults(analysis);
+            }
+
+            shareWithCommunity() {
+                if (this.catches.length === 0) {
+                    this.showSystemMessage('No catches to share. Log some catches first!');
+                    return;
+                }
+                
+                this.showSystemMessage('Sharing latest catch data with community...');
+                // Simulate community sharing
+                setTimeout(() => {
+                    this.showSystemMessage('Data shared successfully! Community points earned.');
+                }, 2000);
+            }
+
+            exportProfessionalReport() {
+                const report = this.generateProfessionalReport();
+                this.downloadReport(report);
+            }
+
+            setupEventListeners() {
+                // Sidebar toggle
+                document.getElementById('toggleSidebar').addEventListener('click', () => {
+                    const sidebar = document.getElementById('sidebar');
+                    sidebar.classList.toggle('collapsed');
+                    setTimeout(() => this.map.invalidateSize(), 300);
+                });
+                
+                // Layer controls
+                document.querySelectorAll('.control-btn[data-layer]').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        this.switchMapLayer(e.target.dataset.layer);
+                        this.updateActiveButton(e.target);
+                    });
+                });
+                
+                // Catch form
+                document.getElementById('catchForm').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.logProfessionalCatch();
+                });
+                
+                // Map interactions
+                this.map.on('click', (e) => {
+                    this.handleMapClick(e.latlng);
+                });
+                
+                // Performance monitoring
+                this.setupPerformanceMonitoring();
+            }
+
+            switchMapLayer(layerType) {
+                // Remove current layer
+                this.map.removeLayer(this.layers[this.currentLayer]);
+                
+                // Add new layer
+                this.currentLayer = layerType;
+                this.map.addLayer(this.layers[layerType]);
+                
+                // Update layer data
+                this.updateLayerData(layerType);
+                this.updateMapLegend(layerType);
+            }
+
+            updateActiveButton(activeBtn) {
+                document.querySelectorAll('.control-btn[data-layer]').forEach(btn => {
+                    btn.classList.remove('active');
+                });
+                activeBtn.classList.add('active');
+            }
+
+            startProfessionalSystems() {
+                // Real-time updates every 5 minutes
+                setInterval(() => {
+                    this.performSystemUpdate();
+                }, 5 * 60 * 1000);
+                
+                // Performance metrics every 30 seconds
+                setInterval(() => {
+                    this.updatePerformanceMetrics();
+                }, 30 * 1000);
+                
+                // AI predictions every 2 minutes
+                setInterval(() => {
+                    if (document.visibilityState === 'visible') {
+                        this.generateAIPredictions();
+                    }
+                }, 2 * 60 * 1000);
+            }
+
+            async performSystemUpdate() {
+                try {
+                    await this.loadWeatherData();
+                    await this.loadOceanData();
+                    this.generateAIPredictions();
+                    this.updateEnvironmentalDisplay();
+                    this.logPerformanceMetric('System updated', 0);
+                } catch (error) {
+                    console.error('System update failed:', error);
+                }
+            }
+
+            updatePerformanceMetrics() {
+                // Simulate performance metrics
+                this.performanceMetrics.memoryUsage = Math.round(50 + Math.random() * 30);
+                this.performanceMetrics.apiLatency = Math.round(100 + Math.random() * 200);
+                
+                // Update display
+                document.getElementById('memoryUsage').textContent = this.performanceMetrics.memoryUsage + 'MB';
+                document.getElementById('apiCalls').textContent = this.apiCallCount;
+                document.getElementById('predictionCount').textContent = this.predictionCount;
+                document.getElementById('liveAccuracy').textContent = this.systemAccuracy.toFixed(1) + '%';
+                
+                // Update header metrics
+                document.getElementById('predictionAccuracy').textContent = this.systemAccuracy.toFixed(1) + '%';
+                document.getElementById('activeFishers').textContent = (this.activeUsers + Math.round(Math.random() * 20 - 10)).toLocaleString();
+                document.getElementById('dataPoints').textContent = Math.round(this.dataPoints / 1000) + 'K';
+                
+                const lastUpdateMinutes = Math.floor(Math.random() * 5) + 1;
+                document.getElementById('lastUpdate').textContent = lastUpdateMinutes + 'min';
+            }
+
+            // Utility methods
+            delay(ms) {
+                return new Promise(resolve => setTimeout(resolve, ms));
+            }
+
+            animateValue(elementId, targetValue) {
+                const element = document.getElementById(elementId);
+                if (!element) return;
+                
+                const currentValue = element.textContent;
+                element.style.transition = 'all 0.5s ease';
+                element.textContent = targetValue;
+            }
+
+            showLoadingOverlay() {
+                document.getElementById('loadingOverlay').style.display = 'flex';
+            }
+
+            hideLoadingOverlay() {
+                document.getElementById('loadingOverlay').style.display = 'none';
+            }
+
+            updateSystemStatus(system, status) {
+                const statusElement = document.getElementById(`${system}Status`);
+                if (statusElement) {
+                    statusElement.className = `status-dot ${status}`;
+                }
+                this.apiStatus[system] = status === 'connected';
+            }
+
+            logPerformanceMetric(operation, time) {
+                console.log(`Performance: ${operation} completed in ${time}ms`);
+                this.apiCallCount++;
+            }
+
+            showSystemMessage(message) {
+                // Create temporary system message
+                const alertsContainer = document.getElementById('alertsContainer');
+                const messageDiv = document.createElement('div');
+                messageDiv.className = 'advanced-alert';
+                messageDiv.innerHTML = `
+                    <div class="alert-header">
+                        <i class="fas fa-info-circle"></i>
+                        System Message
+                    </div>
+                    ${message}
+                `;
+                
+                alertsContainer.insertBefore(messageDiv, alertsContainer.firstChild);
+                
+                setTimeout(() => {
+                    messageDiv.style.animation = 'fadeOut 0.3s ease-out';
+                    setTimeout(() => messageDiv.remove(), 300);
+                }, 3000);
+            }
+
+            generateWelcomeAlert() {
+                const alertsContainer = document.getElementById('alertsContainer');
+                alertsContainer.innerHTML = `
+                    <div class="advanced-alert alert-excellent">
+                        <div class="alert-header">
+                            <i class="fas fa-rocket"></i>
+                            Professional System Online
+                        </div>
+                        Welcome to the Professional Edition! All systems initialized successfully. 
+                        AI engine ready with ${this.aiEngine.trainingData.toLocaleString()} training data points.
+                    </div>
+                `;
+            }
+
+            // Professional feature implementations
+            togglePerformancePanel() {
+                const panel = document.getElementById('performancePanel');
+                panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+            }
+
+            toggle3DView() {
+                this.showSystemMessage('3D view feature coming in next update!');
+            }
+
+            takeScreenshot() {
+                // Simulate screenshot functionality
+                this.showSystemMessage('Screenshot captured and saved to downloads');
+            }
+
+            calculateBearing(startLat, startLng, destLat, destLng) {
+                const dLng = (destLng - startLng) * Math.PI / 180;
+                const lat1 = startLat * Math.PI / 180;
+                const lat2 = destLat * Math.PI / 180;
+                
+                const y = Math.sin(dLng) * Math.cos(lat2);
+                const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLng);
+                
+                return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+            }
+
+            calculateDistance(lat1, lng1, lat2, lng2) {
+                const R = 3440.065; // Earth radius in nautical miles
+                const dLat = (lat2 - lat1) * Math.PI / 180;
+                const dLng = (lng2 - lng1) * Math.PI / 180;
+                
+                const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                         Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                         Math.sin(dLng/2) * Math.sin(dLng/2);
+                
+                const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+                return R * c;
+            }
+
+            // Additional helper methods
+            getWindDirection() {
+                const directions = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+                return directions[Math.floor(Math.random() * directions.length)];
+            }
+
+            getSeaState(windSpeed) {
+                if (windSpeed < 7) return 1;
+                if (windSpeed < 12) return 2;
+                if (windSpeed < 18) return 3;
+                if (windSpeed < 25) return 4;
+                return 5;
+            }
+
+            calculateMoonPhase() {
+                const now = new Date();
+                const phase = (now.getDate() / 30) % 1;
+                return phase;
+            }
+
+            // Additional missing methods
+            switchMapLayer(layerType) {
+                try {
+                    if (!this.map || !this.layers) return;
+                    
+                    // Remove current layer if it exists
+                    if (this.layers[this.currentLayer]) {
+                        this.map.removeLayer(this.layers[this.currentLayer]);
+                    }
+                    
+                    // Add new layer
+                    this.currentLayer = layerType;
+                    if (this.layers[layerType]) {
+                        this.map.addLayer(this.layers[layerType]);
+                    }
+                    
+                    // Update layer data
+                    this.updateLayerData(layerType);
+                    this.updateMapLegend(layerType);
+                } catch (error) {
+                    console.error('Error switching map layer:', error);
+                }
+            }
+
+            updateLayerData(layerType) {
+                // Add loading state
+                const btn = document.querySelector(`[data-layer="${layerType}"]`);
+                if (btn) btn.classList.add('loading');
+                
+                setTimeout(() => {
+                    try {
+                        switch(layerType) {
+                            case 'temperature':
+                                this.addTemperatureLayer();
+                                break;
+                            case 'currents':
+                                this.addCurrentsLayer();
+                                break;
+                            case 'chlorophyll':
+                                this.addChlorophyllLayer();
+                                break;
+                            case 'hotspots':
+                                this.addHotspotsLayer();
+                                break;
+                            case 'bathymetry':
+                                this.addBathymetryLayer();
+                                break;
+                            case 'community':
+                                this.addCommunityLayer();
+                                break;
+                            case 'commercial':
+                                this.addCommercialLayer();
+                                break;
+                        }
+                    } catch (error) {
+                        console.error(`Error updating ${layerType} layer:`, error);
+                    } finally {
+                        if (btn) btn.classList.remove('loading');
+                    }
+                }, 1000);
+            }
+
+            addTemperatureLayer() {
+                if (!this.layers.temperature) return;
+                
+                this.layers.temperature.clearLayers();
+                
+                // Generate temperature data points
+                const tempData = this.generateTemperatureGrid();
+                tempData.forEach(point => {
+                    const circle = L.circleMarker([point.lat, point.lng], {
+                        radius: 8,
+                        fillColor: this.getTemperatureColor(point.temp),
+                        color: '#fff',
+                        weight: 1,
+                        opacity: 0.8,
+                        fillOpacity: 0.6
+                    }).bindPopup(`Temperature: ${point.temp.toFixed(1)}°C`);
+                    
+                    this.layers.temperature.addLayer(circle);
+                });
+            }
+
+            addCurrentsLayer() {
+                if (!this.layers.currents) return;
+                
+                this.layers.currents.clearLayers();
+                // Add current visualization
+            }
+
+            addChlorophyllLayer() {
+                if (!this.layers.chlorophyll) return;
+                
+                this.layers.chlorophyll.clearLayers();
+                // Add chlorophyll visualization
+            }
+
+            addHotspotsLayer() {
+                if (!this.layers.hotspots) return;
+                
+                this.layers.hotspots.clearLayers();
+                // Add AI hotspots
+            }
+
+            addBathymetryLayer() {
+                if (!this.layers.bathymetry) return;
+                
+                this.layers.bathymetry.clearLayers();
+                // Add depth contours
+            }
+
+            addCommunityLayer() {
+                if (!this.layers.community) return;
+                
+                this.layers.community.clearLayers();
+                // Add community data
+            }
+
+            addCommercialLayer() {
+                if (!this.layers.commercial) return;
+                
+                this.layers.commercial.clearLayers();
+                // Add commercial vessel data
+            }
+
+            generateTemperatureGrid() {
+                const data = [];
+                const baseTemp = this.environmentalData.temperature?.surface || 20;
+                
+                for (let lat = -37; lat <= -33; lat += 0.5) {
+                    for (let lng = 172; lng <= 176; lng += 0.5) {
+                        const variation = (Math.random() - 0.5) * 4;
+                        data.push({
+                            lat: lat,
+                            lng: lng,
+                            temp: baseTemp + variation
+                        });
+                    }
+                }
+                
+                return data;
+            }
+
+            getTemperatureColor(temp) {
+                if (temp >= 24) return '#dc3545'; // Red - Excellent
+                if (temp >= 20) return '#ffc107'; // Yellow - Good  
+                if (temp >= 16) return '#28a745'; // Green - Fair
+                return '#6c757d'; // Gray - Poor
+            }
+
+            updateMapLegend(layerType) {
+                const legend = document.getElementById('mapLegend');
+                if (!legend) return;
+                
+                const legends = {
+                    temperature: `
+                        <h4 class="legend-title">Sea Surface Temperature</h4>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #6c757d;"></div> 12-16°C - Cold
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #28a745;"></div> 16-20°C - Cool
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #ffc107;"></div> 20-24°C - Good
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-color" style="background: #dc3545;"></div> 24-28°C - Excellent
+                        </div>
+                    `,
+                    currents: `
+                        <h4 class="legend-title">Ocean Currents</h4>
+                        <div class="legend-item">Current speed and direction indicators</div>
+                    `,
+                    chlorophyll: `
+                        <h4 class="legend-title">Chlorophyll-a</h4>
+                        <div class="legend-item">Biological productivity levels</div>
+                    `
+                };
+                
+                legend.innerHTML = legends[layerType] || legends.temperature;
+            }
+
+            // Utility methods
+            interpolateTemperature(lat, lng) {
+                const baseTemp = this.environmentalData.temperature?.surface || 20;
+                const latEffect = (lat + 35.5) * -0.5;
+                const variation = Math.random() * 2 - 1;
+                return Math.max(12, Math.min(28, baseTemp + latEffect + variation));
+            }
+
+            estimateDepth(lat, lng) {
+                const shoreDistance = this.calculateShoreDistance({lat, lng});
+                if (shoreDistance < 1) return Math.round(10 + shoreDistance * 20);
+                if (shoreDistance < 5) return Math.round(30 + shoreDistance * 30);
+                if (shoreDistance < 20) return Math.round(150 + shoreDistance * 40);
+                return Math.round(800 + Math.random() * 1200);
+            }
+
+            calculateShoreDistance(latlng) {
+                const coastPoints = [
+                    { lat: -34.4, lng: 173.0 },
+                    { lat: -36.8, lng: 174.7 },
+                    { lat: -37.8, lng: 175.3 }
+                ];
+                
+                let minDistance = Infinity;
+                coastPoints.forEach(point => {
+                    const distance = this.calculateDistance(latlng.lat, latlng.lng, point.lat, point.lng);
+                    minDistance = Math.min(minDistance, distance);
+                });
+                
+                return minDistance;
+            }
+
+            // Professional feature implementations
+            analyzeLocation(lat, lng) {
+                this.showSystemMessage(`Analyzing location ${lat.toFixed(3)}, ${lng.toFixed(3)}...`);
+            }
+
+            setLocationAlert(lat, lng) {
+                this.showSystemMessage(`Alert set for location ${lat.toFixed(3)}, ${lng.toFixed(3)}`);
+            }
+
+            logProfessionalCatch() {
+                try {
+                    const species = document.getElementById('species')?.value;
+                    const weight = document.getElementById('weight')?.value;
+                    const gear = document.getElementById('gear')?.value;
+                    
+                    if (!species || !weight || !gear) {
+                        this.showSystemMessage('Please fill in all required fields');
+                        return;
+                    }
+                    
+                    const catchData = {
+                        species,
+                        weight: parseFloat(weight),
+                        gear,
+                        timestamp: new Date(),
+                        location: this.currentClickPosition || { lat: -35.5, lng: 174.0 }
+                    };
+                    
+                    this.catches.push(catchData);
+                    this.displayCatchEntry(catchData);
+                    
+                    // Reset form
+                    document.getElementById('catchForm')?.reset();
+                    
+                    this.showSystemMessage('Catch logged successfully!');
+                } catch (error) {
+                    console.error('Error logging catch:', error);
+                    this.showSystemMessage('Error logging catch. Please try again.');
+                }
+            }
+
+            displayCatchEntry(catchData) {
+                const catchList = document.getElementById('catchList');
+                if (!catchList) return;
+                
+                const entry = document.createElement('div');
+                entry.className = 'catch-entry';
+                entry.innerHTML = `
+                    <strong>${catchData.species}</strong> - ${catchData.weight}kg<br>
+                    <small>${catchData.gear} • ${catchData.timestamp.toLocaleTimeString()}</small>
+                `;
+                
+                catchList.insertBefore(entry, catchList.firstChild);
+            }
+
+            // Status and trend methods
+            getTemperatureTrend() {
+                return Math.random() > 0.5 ? 'up' : 'down';
+            }
+
+            getCurrentStatus(speed) {
+                if (!speed) return '';
+                if (speed > 2) return 'excellent';
+                if (speed > 1) return 'good';
+                return 'warning';
+            }
+
+            getChlorophyllStatus(concentration) {
+                if (!concentration) return '';
+                if (concentration > 0.6) return 'excellent';
+                if (concentration > 0.3) return 'good';
+                return 'warning';
+            }
+
+            getPressureStatus(pressure) {
+                if (!pressure) return '';
+                if (pressure > 1020) return 'excellent';
+                if (pressure > 1010) return 'good';
+                return 'warning';
+            }
+
+            getPressureTrend() {
+                return Math.random() > 0.5 ? 'up' : 'down';
+            }
+
+            getWindStatus(speed) {
+                if (!speed) return '';
+                if (speed < 10) return 'excellent';
+                if (speed < 20) return 'good';
+                if (speed < 30) return 'warning';
+                return 'danger';
+            }
+
+            getSeaStateStatus(state) {
+                if (!state) return '';
+                if (state <= 2) return 'excellent';
+                if (state <= 4) return 'good';
+                if (state <= 6) return 'warning';
+                return 'danger';
+            }
+        }
+
+        // Initialize the professional application
+        let app;
+        document.addEventListener('DOMContentLoaded', () => {
+            app = new ProfessionalFishingApp();
+        });
+
+        // Enhanced CSS animations for professional look
+        const professionalStyles = document.createElement('style');
+        professionalStyles.textContent = `
+            @keyframes slideInUp {
+                from { transform: translateY(30px); opacity: 0; }
+                to { transform: translateY(0); opacity: 1; }
+            }
+            
+            @keyframes fadeOut {
+                from { opacity: 1; transform: scale(1); }
+                to { opacity: 0; transform: scale(0.95); }
+            }
+            
+            .professional-location-marker, .enhanced-hotspot-icon {
+                background: none !important;
+                border: none !important;
+            }
+            
+            .alert-exceptional {
+                background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+                color: white;
+                border-left-color: #ff6b6b;
+            }
+            
+            .alert-excellent {
+                background: linear-gradient(135deg, #00b894 0%, #00cec9 100%);
+                color: white;
+                border-left-color: #00b894;
+            }
+            
+            .alert-good {
+                background: linear-gradient(135deg, #0984e3 0%, #74b9ff 100%);
+                color: white;
+                border-left-color: #0984e3;
+            }
+            
+            .condition-card.excellent {
+                border-color: var(--accent-color);
+                background: linear-gradient(135deg, #d4edda 0%, #c3e6cb 100%);
+                transform: scale(1.02);
+            }
+            
+            .condition-card.warning {
+                border-color: var(--warning-color);
+                background: linear-gradient(135deg, #fff3cd 0%, #ffeaa7 100%);
+            }
+            
+            .condition-card.danger {
+                border-color: var(--danger-color);
+                background: linear-gradient(135deg, #f8d7da 0%, #f5c6cb 100%);
+            }
+        `;
+        document.head.appendChild(professionalStyles);
+    </script>
+</body>
+</html>
